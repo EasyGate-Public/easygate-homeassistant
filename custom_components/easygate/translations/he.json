@@ -1,0 +1,49 @@
+{
+"config": {
+"step": {
+"user": {
+"title": "חיבור אל EasyGate",
+"description": "בחרו כיצד להתחבר לחשבון ה-EasyGate שלכם.",
+"menu_options": {
+"sms_phone": "התחברות באמצעות מספר טלפון וקוד SMS",
+"manual_token": "התחברות באמצעות API Token קיים"
+}
+},
+"sms_phone": {
+"title": "אימות SMS של EasyGate",
+"description": "הזינו את השם ומספר הטלפון הרשומים לקבלת קוד אימות בן 6 ספרות.",
+"data": {
+"host": "כתובת שרת EasyGate",
+"name": "שם מלא",
+"phone": "מספר טלפון (לדוגמה 0501234567)"
+}
+},
+"sms_code": {
+"title": "הזנת קוד SMS",
+"description": "הזינו את קוד האימות בן 6 הספרות שנשלח לנייד.",
+"data": {
+"code": "קוד אימות בן 6 ספרות"
+}
+},
+"manual_token": {
+"title": "הזנת EasyGate API Token",
+"description": "הזינו את שם המשתמש והטוקן שהופקו עבורכם.",
+"data": {
+"host": "כתובת שרת EasyGate",
+"username": "שם משתמש (לדוגמה user_22172)",
+"api_token": "API Token"
+}
+}
+},
+"error": {
+"cannot_connect": "החיבור לשרת EasyGate נכשל.",
+"sms_send_failed": "שליחת קוד ה-SMS נכשלה. בדקו את השם ומספר הטלפון.",
+"invalid_code": "קוד SMS שגוי או שפג תוקפו.",
+"token_failed": "האימות הצליח אך יצירת הטוקן נכשלה.",
+"invalid_auth": "שם משתמש או API Token שגויים."
+},
+"abort": {
+"already_configured": "חשבון EasyGate זה כבר מוגדר במערכת."
+}
+}
+}

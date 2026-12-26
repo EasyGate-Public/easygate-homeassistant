@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EasyGate - Home Assistant, LPR &amp; Camera Integration Guide</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.65;
+      color: #1f2937;
+      max-width: 840px;
+      margin: 30px auto;
+      padding: 0 24px;
+    }
+    h1 { color: #111827; border-bottom: 2px solid #2563eb; padding-bottom: 8px; }
+    h2 { color: #1d4ed8; margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+    h3 { color: #374151; margin-top: 18px; margin-bottom: 6px; }
+    pre, code {
+      font-family: Consolas, Monaco, monospace;
+      background: #f3f4f6;
+      border-radius: 4px;
+      direction: ltr;
+      text-align: left;
+    }
+    pre { padding: 12px 16px; border: 1px solid #d1d5db; overflow-x: auto; }
+    code { padding: 2px 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #d1d5db; padding: 8px 12px; }
+    th { background: #f3f4f6; }
+    .note { background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 14px; margin: 14px 0; }
+    .warn { background: #fefce8; border-left: 4px solid #ca8a04; padding: 10px 14px; margin: 14px 0; }
+    .rtl { direction: rtl; text-align: right; }
+    .rtl .note { border-left: none; border-right: 4px solid #2563eb; }
+    .rtl .warn { border-left: none; border-right: 4px solid #ca8a04; }
+    .rtl th, .rtl td { text-align: right; }
+    .page-break { page-break-before: always; margin-top: 48px; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ENGLISH GUIDE ==================== -->
+  <section lang="en" dir="ltr">
+    <p style="margin-bottom:14px;"><a href="https://github.com/EasyGate-Public/easygate-homeassistant" style="color:#0366d6;text-decoration:none;font-weight:600;">&larr; GitHub Repository (EasyGate-Public/easygate-homeassistant)</a></p>
+    <p style="margin-bottom:14px;"><a href="https://github.com/EasyGate-Public/easygate-homeassistant" style="color:#0366d6;text-decoration:none;font-weight:600;">&rarr; חזרה למאגר הקוד ב-GitHub (EasyGate-Public/easygate-homeassistant)</a></p>
+    <h1>EasyGate &rarr; Home Assistant, LPR &amp; Camera Integration Guide</h1>
+    <p>Complete guide to connecting your <strong>EasyGate</strong> remote gate controllers to <strong>Home Assistant</strong> (via HACS or YAML), <strong>License Plate Recognition (LPR)</strong> systems (such as Nets, PalGate, Provision-ISR), and <strong>IP / NVR Cameras</strong> (LNR).</p>
+
+    <div class="note">
+      <strong>Security Best Practice:</strong> For LPR controllers or shared cameras, create a dedicated user in the EasyGate app (e.g., name: <code>LPR Camera</code>), grant it <strong>Remote</strong> permission only on the target gate, and generate its token below. This allows you to revoke camera access anytime without affecting personal accounts.
+    </div>
+
+    <h2>Part 1: Home Assistant Setup via HACS (Recommended)</h2>
+    <p>The HACS integration provides a native setup wizard (Phone + SMS verification or API Token) and automatically creates an <strong>Open Button</strong> and an <strong>Online/Offline Connectivity Sensor</strong> for every gate on your account—without interrupting your mobile app session.</p>
+    <ol>
+      <li>Open <strong>HACS</strong> in Home Assistant &rarr; <strong>Integrations</strong> &rarr; click the <strong>3 dots (top-right)</strong> &rarr; <strong>Custom repositories</strong>.</li>
+      <li>Paste <code>https://github.com/EasyGate-Public/easygate-homeassistant</code>, select category <strong>Integration</strong>, and click <strong>Add</strong>.</li>
+      <li>Search for <strong>EasyGate</strong>, click <strong>Download</strong>, and <strong>Restart Home Assistant</strong>.</li>
+      <li>Go to <strong>Settings &rarr; Devices &amp; Services &rarr; + Add Integration &rarr; EasyGate</strong>.</li>
+      <li>Select <strong>Sign in with Phone Number &amp; SMS Code</strong>, enter your EasyGate server host, Name, and Phone Number, then enter the 6-digit SMS verification code.</li>
+    </ol>
+
+    <h2>Part 2: Generate an API Token &amp; Gate ID via CLI (For YAML, LPR &amp; Cameras)</h2>
+    <p>If you are configuring Home Assistant manually via YAML, or integrating an LPR controller / NVR camera, run the setup helper script from any macOS, Linux, or Windows Git Bash terminal:</p>
+    <ol>
+      <li>Download and run the script:
+        <pre>curl -fsSL "https://raw.githubusercontent.com/EasyGate-Public/easygate-homeassistant/refs/heads/main/scripts/easygate-ha-setup.sh" -o easygate-ha-setup.sh
+chmod +x easygate-ha-setup.sh
+./easygate-ha-setup.sh --test</pre>
+      </li>
+      <li>Enter your <strong>Name</strong>, <strong>Phone Number</strong>, and the <strong>6-digit SMS code</strong> sent to your phone.</li>
+      <li>The script prints your authorized gates (with <code>device_id</code> and <code>[ONLINE]</code> / <code>[OFFLINE]</code> status), your <code>easygate_user</code> (e.g., <code>user_22172</code>), and your permanent 64-character <code>easygate_token</code>.</li>
+      <li>*(Optional)* Enter an <code>[ONLINE]</code> <code>device_id</code> at the final prompt to verify your gate opens immediately.</li>
+    </ol>
+
+    <h2>Part 3: Home Assistant Manual YAML Configuration (Alternative to HACS)</h2>
+    <p>If you prefer using Home Assistant's built-in <code>rest_command</code> instead of HACS:</p>
+    <ol>
+      <li>Open your Home Assistant <code>/config/secrets.yaml</code> file and append:
+        <pre>easygate_user: "YOUR_USERNAME"
+easygate_token: "YOUR_API_TOKEN"</pre>
+        <pre>rest_command:
+  open_easygate:
+    url: "https://gates.crea-cell.com/api/device/{{ device_id }}/open"
+    method: GET
+    headers:
+      x-easygate-user: !secret easygate_user
+      x-easygate-api-token: !secret easygate_token
+      accept: "application/json"</pre>
+      </li>
+      <li>Restart Home Assistant (<strong>Settings &rarr; System &rarr; Restart</strong> or <code>docker restart homeassistant</code>) and hard-refresh your browser (<code>Ctrl+Shift+R</code>).</li>
+      <li>Add a <strong>Button</strong> card on your dashboard with <strong>Tap Action &rarr; Perform action &rarr; RESTful Command: open_easygate</strong> and <strong>Data:</strong> <code>device_id: "YOUR_ONLINE_DEVICE_ID"</code>.</li>
+    </ol>
+
+    <h2>Part 4: IFTTT, LPR Controllers (Nets / Provision-ISR) &amp; Cameras (LNR)</h2>
+    <p>Choose <strong>Option A</strong> if your device supports custom HTTP headers, or <strong>Option B</strong> if it only accepts a single URL:</p>
+
+    <h3>Option A: Custom HTTP Headers (Recommended if Supported)</h3>
+    <p>If your LPR controller or NVR has a <strong>Custom Headers</strong> section in its HTTP Push / Webhook settings, pass your credentials via headers so the token never appears in URL logs:</p>
+    <ul>
+      <li><strong>Method:</strong> <code>GET</code> (or <code>POST</code>)</li>
+      <li><strong>URL:</strong> <code>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open</code></li>
+      <li><strong>Header 1:</strong> <code>x-easygate-user: YOUR_USERNAME</code></li>
+      <li><strong>Header 2:</strong> <code>x-easygate-api-token: YOUR_API_TOKEN</code></li>
+      <li><strong>Header 3:</strong> <code>accept: application/json</code></li>
+    </ul>
+    <p><strong>Terminal Test (Option A):</strong></p>
+    <pre>curl -sS -H "Accept: application/json" \
+  -H "x-easygate-user: YOUR_USERNAME" \
+  -H "x-easygate-api-token: YOUR_API_TOKEN" \
+  "https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open"</pre>
+
+    <h3>Option B: Single Webhook URL (When Custom Headers Are Not Supported)</h3>
+    <p>If your LPR controller or camera only allows entering a single URL without custom headers, pass your credentials in the query string:</p>
+    <pre>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN</pre>
+    <p><strong>Terminal or Browser Test (Option B):</strong></p>
+    <pre>curl -sS "https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN"</pre>
+
+    <h3>Option C: IFTTT Webhooks (Google Assistant, Location Geofencing &amp; Widgets)</h3>
+<p>In <strong>IFTTT</strong>, create an Applet, pick any <strong>If This</strong> trigger, and choose <strong>Webhooks &rarr; Make a web request</strong> for <strong>Then That</strong>:</p>
+<ul>
+  <li><strong>URL:</strong> <code>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN</code></li>
+  <li><strong>Method:</strong> <code>GET</code> (or <code>POST</code>)</li>
+  <li><strong>Content Type:</strong> <code>application/json</code> (leave Body empty)</li>
+</ul>
+
+    <div class="warn">
+      <strong>Dual-Relay Gates:</strong> To trigger Relay 2 instead of Relay 1, append <code>?relay=2</code> (Option A) or <code>&amp;relay=2</code> (Option B). Expected success response: <code>{"success":true}</code>.
+    </div>
+
+    <h2>Quick Troubleshooting</h2>
+    <table>
+      <tr><th>Response / Issue</th><th>Cause &amp; Fix</th></tr>
+      <tr><td><code>SESSION_EXPIRED</code></td><td>Check for typos or trailing spaces in your username or API token.</td></tr>
+      <tr><td><code>device is not connected</code></td><td>The EasyGate controller is offline (<code>[OFFLINE]</code>). Verify cellular/network connection in the EasyGate app.</td></tr>
+      <tr><td><code>403 Permission Denied</code></td><td>Your user only has Bluetooth access. Enable <strong>Remote</strong> permission for this user on the target gate inside the EasyGate app.</td></tr>
+      <tr><td><code>open_easygate</code> missing in YAML mode</td><td>Restart Home Assistant once after adding <code>rest_command:</code>, then hard-refresh your browser (<code>Ctrl+Shift+R</code>).</td></tr>
+    </table>
+  </section>
+
+  <!-- ==================== HEBREW GUIDE (RTL) ==================== -->
+  <section class="rtl page-break" lang="he" dir="rtl">
+    <h1>מדריך חיבור EasyGate אל Home Assistant, מערכות LPR ומצלמות</h1>
+    <p>מדריך מלא לחיבור בקרי שערים של <strong>EasyGate</strong> אל מערכת <strong>Home Assistant</strong> (באמצעות תוסף HACS או הגדרת YAML), מערכות זיהוי לוחיות רישוי <strong>LPR</strong> (כגון Nets / Provision-ISR) ומצלמות אבטחה ומערכות NVR (כגון LNR).</p>
+
+    <div class="note">
+      <strong>המלצת אבטחה:</strong> עבור מצלמות LPR או מערכות משותפות, מומלץ ליצור באפליקציית EasyGate משתמש ייעודי (לדוגמה בשם <code>LPR Camera</code>), להעניק לו הרשאת <strong>Remote</strong> (פתיחה מרחוק) לשער הרלוונטי בלבד, ולהפיק עבורו טוקן. כך ניתן לבטל גישה למצלמה בכל עת מבלי לפגוע בחשבונות פרטיים.
+    </div>
+
+    <h2>חלק 1: התקנה ב-Home Assistant דרך HACS (מומלץ)</h2>
+    <p>התוסף הרשמי ל-HACS כולל אשף התחברות מובנה (באמצעות טלפון וקוד SMS או הזנת API Token) ויוצר אוטומטית <strong>כפתור פתיחה</strong> ו<strong>חיישן סטטוס חיבור (Online/Offline)</strong> לכל שער בחשבון &mdash; מבלי לנתק את האפליקציה בנייד.</p>
+    <ol>
+      <li>פתחו את <strong>HACS</strong> ב-Home Assistant &larr; <strong>Integrations</strong> &larr; לחצו על <strong>3 הנקודות (למעלה)</strong> &larr; <strong>Custom repositories</strong>.</li>
+      <li>הדביקו את כתובת המאגר <code>https://github.com/EasyGate-Public/easygate-homeassistant</code>, בחרו בקטגוריה <strong>Integration</strong> ולחצו <strong>Add</strong>.</li>
+      <li>חפשו <strong>EasyGate</strong>, לחצו <strong>Download</strong> והפעילו מחדש את <strong>Home Assistant</strong>.</li>
+      <li>היכנסו אל <strong>Settings &larr; Devices &amp; Services &larr; + Add Integration &larr; EasyGate</strong>.</li>
+      <li>בחרו ב-<strong>Sign in with Phone Number &amp; SMS Code</strong>, הזינו את כתובת השרת, השם ומספר הטלפון, ולאחר מכן הזינו את קוד האימות בן 6 הספרות שיישלח ב-SMS.</li>
+    </ol>
+
+    <h2>חלק 2: הפקת טוקן API ומזהה שער (device_id) דרך הטרמינל (עבור YAML, LPR ומצלמות)</h2>
+    <p>אם ברצונכם להגדיר את Home Assistant ידנית באמצעות YAML, או לחבר בקר LPR / מצלמת NVR, הריצו את סקריפט ההגדרה מכל חלון טרמינל (Mac / Linux / Windows Git Bash):</p>
+    <ol>
+      <li>הורידו והריצו את הסקריפט:
+        <pre>curl -fsSL "https://raw.githubusercontent.com/EasyGate-Public/easygate-homeassistant/refs/heads/main/scripts/easygate-ha-setup.sh" -o easygate-ha-setup.sh
+chmod +x easygate-ha-setup.sh
+./easygate-ha-setup.sh --test</pre>
+      </li>
+      <li>הזינו את <strong>השם</strong>, <strong>מספר הטלפון</strong> ו<strong>קוד האימות בן 6 הספרות</strong> שיישלח אליכם ב-SMS.</li>
+      <li>הסקריפט יציג את רשימת השערים המורשים (כולל <code>device_id</code> וסטטוס <code>[ONLINE]</code> / <code>[OFFLINE]</code>), את שם המשתמש <code>easygate_user</code> (לדוגמה <code>user_22172</code>) ואת הטוקן הקבוע <code>easygate_token</code>.</li>
+      <li><em>(אופציונלי)</em> הזינו <code>device_id</code> של שער במצב <code>[ONLINE]</code> בסיום כדי לבדוק פתיחה מיידית.</li>
+    </ol>
+
+    <h2>חלק 3: הגדרה ידנית ב-Home Assistant באמצעות YAML (חלופה ל-HACS)</h2>
+    <p>אם אתם מעדיפים להשתמש ב-<code>rest_command</code> המובנה של Home Assistant במקום בתוסף HACS:</p>
+    <ol>
+      <li>פתחו את הקובץ <code>/config/secrets.yaml</code> והוסיפו בסופו:
+        <pre>easygate_user: "YOUR_USERNAME"
+easygate_token: "YOUR_API_TOKEN"</pre>
+        <pre>rest_command:
+  open_easygate:
+    url: "https://gates.crea-cell.com/api/device/{{ device_id }}/open"
+    method: GET
+    headers:
+      x-easygate-user: !secret easygate_user
+      x-easygate-api-token: !secret easygate_token
+      accept: "application/json"</pre>
+      </li>
+      <li>הפעילו מחדש את Home Assistant (<strong>Settings &larr; System &larr; Restart</strong> או <code>docker restart homeassistant</code>) ובצעו רענון קשיח לדפדפן (<code>Ctrl+Shift+R</code>).</li>
+      <li>הוסיפו כרטיס <strong>Button</strong> ללוח הבקרה עם <strong>Tap Action &larr; Perform action &larr; RESTful Command: open_easygate</strong> ובשדה <strong>Data</strong> הזינו: <code>device_id: "YOUR_ONLINE_DEVICE_ID"</code>.</li>
+    </ol>
+
+    <h2>חלק 4: חיבור IFTTT, בקרי LPR (Nets / Provision-ISR) ומצלמות (LNR)</h2>
+    <p>בחרו ב<strong>אפשרות א׳</strong> אם המכשיר תומך בכותרות HTTP מותאמות אישית, או ב<strong>אפשרות ב׳</strong> אם המכשיר מאפשר הזנת כתובת URL בלבד:</p>
+
+    <h3>אפשרות א׳: כותרות מותאמות אישית &mdash; Custom HTTP Headers (מומלץ אם נתמך)</h3>
+    <p>אם לבקר ה-LPR או למצלמה יש אפשרות להוסיף כותרות (<strong>Custom Headers</strong>) בהגדרות ה-HTTP Push / Webhook, העבירו את פרטי ההזדהות בכותרות כך שהטוקן לא יופיע בכתובת ה-URL:</p>
+    <ul>
+      <li><strong>שיטת שליחה (Method):</strong> <code>GET</code> (או <code>POST</code>)</li>
+      <li><strong>כתובת URL:</strong> <code>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open</code></li>
+      <li><strong>כותרת 1:</strong> <code>x-easygate-user: YOUR_USERNAME</code></li>
+      <li><strong>כותרת 2:</strong> <code>x-easygate-api-token: YOUR_API_TOKEN</code></li>
+      <li><strong>כותרת 3:</strong> <code>accept: application/json</code></li>
+    </ul>
+    <p><strong>בדיקה בטרמינל (אפשרות א׳):</strong></p>
+    <pre>curl -sS -H "Accept: application/json" \
+  -H "x-easygate-user: YOUR_USERNAME" \
+  -H "x-easygate-api-token: YOUR_API_TOKEN" \
+  "https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open"</pre>
+
+    <h3>אפשרות ב׳: כתובת Webhook מלאה (כאשר אין תמיכה בכותרות מותאמות אישית)</h3>
+    <p>אם בקר ה-LPR או המצלמה מאפשרים הזנת כתובת URL בלבד ללא כותרות נוספות, העבירו את פרטי ההזדהות כפרמטרים בכתובת:</p>
+    <pre>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN</pre>
+    <p><strong>בדיקה בטרמינל או בדפדפן (אפשרות ב׳):</strong></p>
+    <pre>curl -sS "https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN"</pre>
+
+    <h3>אפשרות ג׳: חיבור אל IFTTT (Google Assistant, מיקום GPS וכפתורי קיצור)</h3>
+<p>ב-<strong>IFTTT</strong>, צרו Applet חדש, בחרו טריגר ב-<strong>If This</strong>, ובחרו בפעולה <strong>Webhooks &larr; Make a web request</strong> תחת <strong>Then That</strong>:</p>
+<ul>
+  <li><strong>כתובת URL:</strong> <code>https://gates.crea-cell.com/api/device/YOUR_DEVICE_ID/open?user=YOUR_USERNAME&amp;token=YOUR_API_TOKEN</code></li>
+  <li><strong>שיטת שליחה (Method):</strong> <code>GET</code> (או <code>POST</code>)</li>
+  <li><strong>סוג תוכן (Content Type):</strong> <code>application/json</code> (השאירו את גוף הבקשה ריק)</li>
+</ul>
+
+    <div class="warn">
+      <strong>שער דו-ממסרי:</strong> להפעלת ממסר 2 במקום ממסר 1, הוסיפו <code>?relay=2</code> (באפשרות א׳) או <code>&amp;relay=2</code> (באפשרות ב׳). תגובה תקינה מהשרת: <code>{"success":true}</code>.
+    </div>
+
+    <h2>פתרון תקלות מהיר</h2>
+    <table>
+      <tr><th>שגיאה / תגובה</th><th>סיבה ופתרון</th></tr>
+      <tr><td><code>SESSION_EXPIRED</code></td><td>בדקו שאין שגיאות הקלדה או רווחים מיותרים בשם המשתמש או בטוקן.</td></tr>
+      <tr><td><code>device is not connected</code></td><td>בקר השער מנותק מהרשת (<code>[OFFLINE]</code>). ודאו קליטה וחיבור תקינים באפליקציית EasyGate.</td></tr>
+      <tr><td><code>403 Permission Denied</code></td><td>לחשבון יש הרשאת Bluetooth בלבד. הפעילו הרשאת פתיחה מרחוק (<strong>Remote</strong>) למשתמש זה בהגדרות השער באפליקציה.</td></tr>
+      <tr><td><code>open_easygate</code> לא מופיע ב-YAML</td><td>הפעילו מחדש את Home Assistant פעם אחת לאחר עריכת <code>configuration.yaml</code> ובצעו רענון קשיח לדפדפן (<code>Ctrl+Shift+R</code>).</td></tr>
+    </table>
+  </section>
+
+</body>
+</html>
